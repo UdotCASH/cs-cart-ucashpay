@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!--
+    U.CASH Pay for CS-Cart
+    Adds a "U.CASH Pay" payment method that creates a pay.u.cash checkout,
+    redirects the buyer, and marks the order Complete on the signed webhook.
+-->
+<addon>
+    <id>ucashpay</id>
+    <name>U.CASH Pay</name>
+    <priority>100500</priority>
+    <position>0</position>
+    <status>active</status>
+    <dependencies></dependencies>
+    <opt_center></opt_center>
+
+    <queries>
+        <!-- No schema changes; payment settings are stored in ?:settings and ?:payment_processors. -->
+    </queries>
+
+    <settings_layout>
+        <app>
+            <item id="ucashpay">
+                <name>U.CASH Pay</name>
+                <type>template</type>
+            </item>
+        </app>
+    </settings_layout>
+
+    <settings>
+        <section id="ucashpay">
+            <name>U.CASH Pay</name>
+            <items>
+                <item id="cloud_token">
+                    <name>Cloud token</name>
+                    <type>input</type>
+                    <default_value></default_value>
+                </item>
+                <item id="webhook_secret">
+                    <name>Webhook secret</name>
+                    <type>password</type>
+                    <default_value></default_value>
+                </item>
+                <item id="base_url">
+                    <name>U.CASH Pay URL</name>
+                    <type>input</type>
+                    <default_value>https://pay.u.cash</default_value>
+                </item>
+                <item id="debug">
+                    <name>Debug logging</name>
+                    <type>checkbox</type>
+                    <default_value>N</default_value>
+                </item>
+            </items>
+        </section>
+    </settings>
+</addon>
