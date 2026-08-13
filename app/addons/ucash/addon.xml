@@ -5,7 +5,7 @@
     redirects the buyer, and marks the order Complete on the signed webhook.
 -->
 <addon>
-    <id>ucashpay</id>
+    <id>ucash</id>
     <name>U.CASH Pay</name>
     <priority>100500</priority>
     <position>0</position>
@@ -19,7 +19,7 @@
 
     <settings_layout>
         <app>
-            <item id="ucashpay">
+            <item id="ucash">
                 <name>U.CASH Pay</name>
                 <type>template</type>
             </item>
@@ -27,7 +27,7 @@
     </settings_layout>
 
     <settings>
-        <section id="ucashpay">
+        <section id="ucash">
             <name>U.CASH Pay</name>
             <items>
                 <item id="cloud_token">

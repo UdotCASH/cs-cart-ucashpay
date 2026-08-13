@@ -21,8 +21,8 @@ are confirmed automatically with no manual reconciliation.
 
 ## Install
 
-1. Copy the `app/addons/ucashpay/` directory into your CS-Cart install at
-   `app/addons/ucashpay/`.
+1. Copy the `app/addons/ucash/` directory into your CS-Cart install at
+   `app/addons/ucash/`.
 2. In the CS-Cart admin, go to **Add-ons -> Manage add-ons** and click **Install** on
    **U.CASH Pay**.
 3. Go to **Administration -> Payment methods**, add a new payment method, and set its
@@ -38,20 +38,20 @@ are confirmed automatically with no manual reconciliation.
    to:
 
    ```
-   https://YOUR-STORE/index.php?dispatch=payment_notification.webhook&payment=ucashpay
+   https://YOUR-STORE/index.php?dispatch=payment_notification.webhook&payment=ucash
    ```
 
    (Some CS-Cart installs use the SEO-friendly equivalent
-   `https://YOUR-STORE/ucashpay/webhook`; both routes hit the same controller `mode=webhook`.)
+   `https://YOUR-STORE/ucash/webhook`; both routes hit the same controller `mode=webhook`.)
 4. Save, then place a test order.
 
 ## Files
 
-- `app/addons/ucashpay/addon.xml` addon metadata + settings.
-- `app/addons/ucashpay/controllers/frontend/ucashpay.php` the payment flow controller
+- `app/addons/ucash/addon.xml` addon metadata + settings.
+- `app/addons/ucash/controllers/frontend/ucash.php` the payment flow controller
   (redirect, return, webhook).
-- `app/addons/ucashpay/schema/payments/ucashpay.php` registers the payment processor.
-- `app/addons/ucashpay/PayUCashIntegration.php` the shared SDK.
+- `app/addons/ucash/schema/payments/ucash.php` registers the payment processor.
+- `app/addons/ucash/PayUCashIntegration.php` the shared SDK.
 
 ## Multi-store
 

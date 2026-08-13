@@ -8,7 +8,7 @@
  *   - mode=webhook  : verify the signed settlement webhook and mark the order Complete.
  *
  * The plugin reads its settings (cloud_token, webhook_secret, base_url) from
- * Tygh::$app['addons']['ucashpay'] and looks the order up via fn_get_order_data().
+ * Tygh::$app['addons']['ucash'] and looks the order up via fn_get_order_data().
  */
 
 use Tygh\Registry;
@@ -22,32 +22,32 @@ require_once __DIR__ . '/../PayUCashIntegration.php';
 $mode = isset($_REQUEST['mode']) ? $_REQUEST['mode'] : 'redirect';
 
 /** Read addon settings (cloud_token, webhook_secret, base_url, debug). */
-$settings        = Registry::ifGet('addons.ucashpay', array());
+$settings        = Registry::ifGet('addons.ucash', array());
 $cloud_token     = isset($settings['cloud_token'])     ? trim($settings['cloud_token'])     : '';
 $webhook_secret  = isset($settings['webhook_secret'])  ? trim($settings['webhook_secret'])  : '';
 $base_url        = isset($settings['base_url'])        ? trim($settings['base_url'])        : 'https://pay.u.cash';
-$ucashpay_debug  = !empty($settings['debug']) && $settings['debug'] !== 'N';
+$ucash_debug  = !empty($settings['debug']) && $settings['debug'] !== 'N';
 
 /**
  * Settings fallback: the webhook callback runs with no cart session, so the
  * addon settings array may be empty. Pull the rows directly from ?:settings_objects.
  */
 if ($cloud_token === '') {
-    $cloud_token    = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'cloud_token' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucashpay')");
-    $webhook_secret = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'webhook_secret' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucashpay')");
-    $base_url       = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'base_url' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucashpay')");
+    $cloud_token    = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'cloud_token' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucash')");
+    $webhook_secret = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'webhook_secret' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucash')");
+    $base_url       = (string) db_get_field("SELECT value FROM ?:settings_objects WHERE name = 'base_url' AND section_id IN (SELECT section_id FROM ?:settings_sections WHERE name = 'ucash')");
     if ($base_url === '') { $base_url = 'https://pay.u.cash'; }
 }
 
 /** Helper: write to a debug file next to the controller when debug is on. */
-function ucashpay_log($message, $enabled) {
+function ucash_log($message, $enabled) {
     if (!$enabled) { return; }
     $line = date('c') . ' ' . (is_string($message) ? $message : json_encode($message));
-    @file_put_contents(__DIR__ . '/ucashpay_debug.txt', $line . PHP_EOL, FILE_APPEND);
+    @file_put_contents(__DIR__ . '/ucash_debug.txt', $line . PHP_EOL, FILE_APPEND);
 }
 
 /** Normalize the admin URL into a scheme + host (strip /admin.php etc.). */
-function ucashpay_normalize_url($raw) {
+function ucash_normalize_url($raw) {
     $url = rtrim(trim((string) $raw), '/');
     $url = preg_replace('#/(admin|ajax|api)\.php$#i', '', $url);
     return $url !== '' ? $url : 'https://pay.u.cash';
@@ -69,9 +69,9 @@ if ($mode === 'redirect') {
     $amount   = isset($order['total']) ? $order['total'] : 0;
     $currency = isset($order['secondary_currency']) ? $order['secondary_currency'] : (Registry::get('settings.Appearance.cart_currency') ?: CART_PRIMARY_CURRENCY);
 
-    $sdk = new PayUCashIntegration($cloud_token, ucashpay_normalize_url($base_url));
+    $sdk = new PayUCashIntegration($cloud_token, ucash_normalize_url($base_url));
 
-    $return_url = fn_url('payment_notification.return?payment=ucashpay&order_id=' . $order_id, 'C', 'current');
+    $return_url = fn_url('payment_notification.return?payment=ucash&order_id=' . $order_id, 'C', 'current');
     $r = $sdk->createCheckout(
         (string) $amount,
         (string) $currency,
@@ -80,7 +80,7 @@ if ($mode === 'redirect') {
         $return_url
     );
 
-    ucashpay_log(['createCheckout' => $r, 'order_id' => $order_id], $ucashpay_debug);
+    ucash_log(['createCheckout' => $r, 'order_id' => $order_id], $ucash_debug);
     if (!$r['ok']) {
         die('U.CASH Pay: could not create the checkout. ' . $r['error']);
     }
@@ -99,7 +99,7 @@ if ($mode === 'redirect') {
 // ============================================================================
 if ($mode === 'return') {
     $order_id = isset($_REQUEST['order_id']) ? (int) $_REQUEST['order_id'] : 0;
-    if (fn_check_payment_script('ucashpay.php', $order_id, $area) || $order_id > 0) {
+    if (fn_check_payment_script('ucash.php', $order_id, $area) || $order_id > 0) {
         fn_order_placement_routines('route', $order_id);
     }
     fn_redirect(fn_url('checkout.checkout'), true);
@@ -112,11 +112,11 @@ if ($mode === 'webhook') {
     $raw        = file_get_contents('php://input');
     $sig_header = isset($_SERVER['HTTP_X_WEBHOOK_SIGNATURE']) ? $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] : '';
 
-    $sdk = new PayUCashIntegration($cloud_token, ucashpay_normalize_url($base_url));
+    $sdk = new PayUCashIntegration($cloud_token, ucash_normalize_url($base_url));
     $r   = $sdk->verifyWebhook($raw, $sig_header, $webhook_secret);
 
     if (!$r['verified']) {
-        ucashpay_log(['webhook_failed' => $r['error']], $ucashpay_debug);
+        ucash_log(['webhook_failed' => $r['error']], $ucash_debug);
         fn_echo('Invalid webhook signature');
         die(400); // CS-Cart: a non-zero exit + echo to the response.
     }
@@ -128,14 +128,14 @@ if ($mode === 'webhook') {
     $currency   = isset($txn['currency']) ? strtoupper((string) $txn['currency']) : '';
 
     if ($order_id <= 0) {
-        ucashpay_log(['webhook_bad_external_reference' => $txn], $ucashpay_debug);
+        ucash_log(['webhook_bad_external_reference' => $txn], $ucash_debug);
         fn_echo('Missing order reference');
         return;
     }
 
     $order = fn_get_order_data($order_id, Tygh::$app['session']['auth']);
     if (empty($order)) {
-        ucashpay_log(['webhook_order_missing' => $order_id], $ucashpay_debug);
+        ucash_log(['webhook_order_missing' => $order_id], $ucash_debug);
         fn_echo('Order not found');
         return;
     }
@@ -143,19 +143,19 @@ if ($mode === 'webhook') {
     // Reconciliation: currency + amount must match the stored order.
     $order_currency = isset($order['secondary_currency']) ? strtoupper((string) $order['secondary_currency']) : '';
     if ($currency !== '' && $order_currency !== '' && $currency !== $order_currency) {
-        ucashpay_log(['webhook_currency_mismatch' => [$order_currency, $currency]], $ucashpay_debug);
+        ucash_log(['webhook_currency_mismatch' => [$order_currency, $currency]], $ucash_debug);
         fn_echo('Currency mismatch');
         return;
     }
     if ((float) $order['total'] > $amount + 0.01) {
-        ucashpay_log(['webhook_amount_low' => [$order['total'], $amount]], $ucashpay_debug);
+        ucash_log(['webhook_amount_low' => [$order['total'], $amount]], $ucash_debug);
         fn_echo('Amount below order total');
         return;
     }
 
     // Idempotency: a webhook replay must not double-credit. The order is already Complete.
     if (isset($order['status']) && $order['status'] === STATUS_COMPLETED) {
-        ucashpay_log(['webhook_already_complete' => $order_id], $ucashpay_debug);
+        ucash_log(['webhook_already_complete' => $order_id], $ucash_debug);
         fn_echo('OK'); // 200 so pay.u.cash does not retry.
         return;
     }
@@ -165,7 +165,7 @@ if ($mode === 'webhook') {
         'U.CASH Pay transaction' => (string) $txn_id,
     ));
 
-    ucashpay_log(['webhook_marked_complete' => $order_id], $ucashpay_debug);
+    ucash_log(['webhook_marked_complete' => $order_id], $ucash_debug);
     fn_echo('OK');
     return;
 }
