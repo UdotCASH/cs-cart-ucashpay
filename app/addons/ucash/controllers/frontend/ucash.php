@@ -1,6 +1,6 @@
 <?php
 /**
- * U.CASH Pay for CS-Cart payment flow controller.
+ * U.CASH for CS-Cart payment flow controller.
  *
  * Three modes:
  *   - mode=redirect : create a pay.u.cash checkout via the SDK and redirect the buyer.
@@ -59,11 +59,11 @@ function ucash_normalize_url($raw) {
 if ($mode === 'redirect') {
     $order_id = isset($_REQUEST['order_id']) ? (int) $_REQUEST['order_id'] : 0;
     if ($order_id <= 0) {
-        die('U.CASH Pay: missing order_id.');
+        die('U.CASH: missing order_id.');
     }
     $order = fn_get_order_data($order_id, Tygh::$app['session']['auth']);
     if (empty($order)) {
-        die('U.CASH Pay: order not found.');
+        die('U.CASH: order not found.');
     }
 
     $amount   = isset($order['total']) ? $order['total'] : 0;
@@ -82,7 +82,7 @@ if ($mode === 'redirect') {
 
     ucash_log(['createCheckout' => $r, 'order_id' => $order_id], $ucash_debug);
     if (!$r['ok']) {
-        die('U.CASH Pay: could not create the checkout. ' . $r['error']);
+        die('U.CASH: could not create the checkout. ' . $r['error']);
     }
 
     // Remember the pay.u.cash transaction id against the order for reconciliation.
@@ -162,7 +162,7 @@ if ($mode === 'webhook') {
 
     fn_change_order_status($order_id, STATUS_COMPLETED);
     fn_update_order_payment_info($order_id, array(
-        'U.CASH Pay transaction' => (string) $txn_id,
+        'U.CASH transaction' => (string) $txn_id,
     ));
 
     ucash_log(['webhook_marked_complete' => $order_id], $ucash_debug);

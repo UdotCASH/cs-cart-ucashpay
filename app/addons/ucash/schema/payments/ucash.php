@@ -1,6 +1,6 @@
 <?php
 /**
- * CS-Cart payment processor schema for U.CASH Pay.
+ * CS-Cart payment processor schema for U.CASH.
  *
  * Registers the redirect-to-hosted-checkout payment processor and points the
  * "process payment" button at the addon's frontend controller (mode=redirect).
@@ -11,7 +11,7 @@ defined('BOOTSTRAP') or die('Access denied');
 
 $schema['ucash'] = array(
     // 'C' = redirect-to-processor (the buyer leaves the store to pay, then returns).
-    'processor'          => 'U.CASH Pay',
+    'processor'          => 'U.CASH',
     'processor_script'   => 'ucash.php',
     'admin_template'     => 'ucash.tpl',
     'callback'           => 'N', // we use our own controller URL for the webhook
